@@ -1,0 +1,21 @@
+{
+  "name": "college-system",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run start:dev -w @college/api\" \"npm run dev -w @college/web\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run prisma:generate -w @college/api",
+    "db:migrate": "npm run prisma:migrate -w @college/api",
+    "db:seed": "npm run prisma:seed -w @college/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
