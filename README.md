@@ -25,11 +25,11 @@ Results use **20 internal marks + 80 external marks**. A combined score of **40/
 ## Stack and data model
 
 - **Frontend:** React, TypeScript, and Vite
-- **API:** Node.js and Express
+- **API:** NestJS (Node.js and TypeScript)
 - **Database access:** MySQL through `mysql2` and explicit SQL
 - **Authentication:** bcrypt password hashes and signed JWT sessions
 
-The API uses MySQL tables for users, programs, branches, semesters, subjects, curriculum offerings, student enrollments, and placements. The seeded catalog includes B.Tech (eight semesters), M.Tech, and BBA. See [`server/db/schema.sql`](server/db/schema.sql), [`server/src`](server/src), and [`client/src`](client/src).
+The NestJS API is organized into authentication, student, management, and database modules. It uses MySQL tables for users, programs, branches, semesters, subjects, curriculum offerings, student enrollments, and placements through `mysql2` and explicit SQL. The seeded catalog includes B.Tech (eight semesters), M.Tech, and BBA. See [`server/db/schema.sql`](server/db/schema.sql), [`server/src`](server/src), and [`client/src`](client/src).
 
 ## Run locally on Windows
 
@@ -98,7 +98,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs the server unit tests. `npm run build` type-checks and builds the frontend.
+`npm test` compiles the NestJS API and runs the server unit tests. `npm run build` compiles the API and type-checks/builds the frontend.
 
 ## Configuration and security
 
