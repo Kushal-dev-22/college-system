@@ -1,15 +1,41 @@
 # College System
 
-A student-first college portal with a React/Vite client, an Express API, and MySQL persistence.
+A student-first college portal for academic progress and campus opportunities. Students can review semester subjects, attendance, results, and backlogs; management can maintain student records, curricula, and placements.
 
-## Requirements
+> **Project status:** MVP / local development. Seeded accounts and example configuration are for demonstration only and are not production credentials or a production security setup.
 
-- Node.js 20 or later and npm
-- MySQL 8.0 or later
+## Features
 
-## Local setup (Windows Command Prompt)
+### Student portal
 
-1. Create the database and a least-privileged application user from a MySQL administrator account. Replace the example password before running:
+- View current and previous semester subjects, attendance, marks, grades, and results.
+- Track overall current-semester attendance and outstanding backlogs.
+- Browse internship and graduate-role opportunities.
+
+### Management portal
+
+- Review student progress, semester outcomes, and backlog records.
+- Create student accounts and update marks and attendance.
+- Promote students after every subject in the current semester has finalized marks; failed subjects remain visible as backlogs.
+- Explore the seeded academic catalog and add subjects to a branch and semester.
+- Publish placement opportunities for students.
+
+Results use **20 internal marks + 80 external marks**. A combined score of **40/100 or higher** passes a subject; failed subjects remain available for later retakes.
+
+## Stack and data model
+
+- **Frontend:** React, TypeScript, and Vite
+- **API:** Node.js and Express
+- **Database access:** MySQL through `mysql2` and explicit SQL
+- **Authentication:** bcrypt password hashes and signed JWT sessions
+
+The API uses MySQL tables for users, programs, branches, semesters, subjects, curriculum offerings, student enrollments, and placements. The seeded catalog includes B.Tech (eight semesters), M.Tech, and BBA. See [`server/db/schema.sql`](server/db/schema.sql), [`server/src`](server/src), and [`client/src`](client/src).
+
+## Run locally on Windows
+
+**Requirements:** Node.js 20+ with npm, and a running MySQL 8+ server. From Command Prompt, open the repository folder.
+
+1. Create a database and a scoped application user from a MySQL administrator prompt. Change the example password:
 
    ```sql
    CREATE DATABASE college_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -18,20 +44,20 @@ A student-first college portal with a React/Vite client, an Express API, and MyS
      ON college_system.* TO 'college_app'@'localhost';
    ```
 
-   The app user only needs privileges on the already-created `college_system` database. It does not need global privileges or permission to create a temporary shadow database.
+   The application user needs privileges only on this database. Create the database separately as an administrator; the app does not need global or `CREATE DATABASE` privileges.
 
-2. In Command Prompt, from the repository folder:
+2. In Command Prompt, create the local environment file and edit it:
 
    ```cmd
    copy server\.env.example server\.env
    notepad server\.env
    ```
 
-   Set `DB_PASSWORD` to the password you chose and replace `JWT_SECRET` with a long random value. Keep `.env` local; it is ignored by Git. `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` defaults to `false`.
+   Set `DB_PASSWORD` to the password you chose. Replace `JWT_SECRET` with a private random value of at least 32 characters. Keep `server\.env` local; Git ignores it.
 
-   If your **local loopback** MySQL server uses `caching_sha2_password` without TLS and login reports `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`, set `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` in `server\.env`, then restart the API and rerun the migration/seed commands if they were the failing commands. This opt-in is accepted only for `localhost`, `127.0.0.1`/other `127.x.x.x`, or `::1`; public-key retrieval can expose authentication to a man-in-the-middle and must not be enabled for a remote database. For remote connections, configure TLS or pin a trusted MySQL `serverPublicKey` instead.
+   `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` defaults to `false`. If a **loopback-only local** MySQL server uses `caching_sha2_password` without TLS and reports `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`, set it to `true` in `server\.env`. The app rejects this option for non-loopback hosts. Public-key retrieval can expose authentication to a man-in-the-middle; for a remote database, use TLS or a trusted, pinned server public key instead.
 
-3. Install packages and create the tables and demo records:
+3. Install dependencies, create/update the schema, and load demo records:
 
    ```cmd
    npm install
@@ -39,15 +65,23 @@ A student-first college portal with a React/Vite client, an Express API, and MyS
    npm run db:seed
    ```
 
-4. Start the API and web app:
+   Migration creates missing tables and widens the curriculum-offering ID columns when needed. On an existing database, it temporarily drops and restores the related foreign key while widening both columns; existing values are preserved. It does not delete or reseed rows. Back up important data before schema changes. The seed uses upserts and can be rerun after a partial run.
+
+4. Start the API and frontend:
 
    ```cmd
    npm run dev
    ```
 
-   Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API listens on `http://localhost:4000`.
+   - Web app: [`http://localhost:5173`](http://localhost:5173)
+   - API: `http://localhost:4000`
+   - Health check: [`http://localhost:4000/api/health`](http://localhost:4000/api/health)
 
-## Demo accounts
+   If migration or seed fails with `ER_DATA_TOO_LONG` on `semester_subjects.id`, update the code and rerun `npm run db:migrate`, then `npm run db:seed`. Do not copy the example environment file over an existing `server\.env`.
+
+## Demo sign-in
+
+Run `npm run db:seed` first; these accounts do not exist until seeded.
 
 | Role | Username | Password |
 | --- | --- | --- |
@@ -55,35 +89,20 @@ A student-first college portal with a React/Vite client, an Express API, and MyS
 | Student | `ava.shah@college.test` | `StudentDemo!2026` |
 | Student | `noah.rao@college.test` | `StudentDemo!2026` |
 
-Change demo passwords before using this outside local development. The seed command is safe to rerun and updates the demo accounts and curriculum.
-These demo accounts are created by `npm run db:seed`; they will not authenticate until the database has been configured, migrated, and seeded.
+These are publicly documented demo credentials. Change them before any shared or non-local use; do not use the seeded password setup as production authentication.
 
-## What is included
-
-- Individual student accounts and a shared management sign-in.
-- Programs, branches, semester-wise curricula, marks, attendance, results, backlog visibility, and semester progression.
-- Management overview, student account creation, marks/attendance entry, backlog retakes, course setup within seeded programs/branches, and placement opportunity creation.
-- A small seeded catalog for B.Tech (8 semesters), M.Tech, and BBA. Each seeded semester has four distinct subjects; common courses are reused across branches.
-
-`npm run db:migrate` creates any missing tables and idempotently widens the existing curriculum-offering ID and its enrollment foreign-key column to at least 64 characters. On an already-migrated database it temporarily drops and restores that foreign key while widening both columns; existing rows and values are preserved. It does not delete or reseed data, invoke Prisma Migrate, or create a shadow database. The seed uses upserts and can be rerun after a partial seed failure. Back up production data before any schema change.
-
-If a previous `npm run db:seed` stopped with `ER_DATA_TOO_LONG` on `semester_subjects.id`, update to this code and rerun from the repository folder in the same Command Prompt that has your existing server configuration:
+## Checks
 
 ```cmd
-npm run db:migrate
-npm run db:seed
+npm test
+npm run build
 ```
 
-Do not recopy the example environment file over an existing `server\.env`. The migration widens the existing ID columns without deleting rows; the seed then fills or updates the demo curriculum and accounts. A successful seed prints `Demo curriculum, accounts, student records, and placements are ready.`
+`npm test` runs the server unit tests. `npm run build` type-checks and builds the frontend.
 
-## Why MySQL and why an ORM?
+## Configuration and security
 
-MySQL is the database: it stores shared accounts and college records. An ORM (Object-Relational Mapper) is an optional application layer that maps SQL tables to code, can generate typed query clients, and may manage schema migrations. Prisma is one such TypeScript ORM; it is not a database and it does not replace React. This starter uses `mysql2` and explicit SQL instead, keeping the MySQL schema visible and avoiding the extra shadow-database permissions Prisma's development migration workflow can require.
-
-Alternatives include:
-
-- **mysql2/direct SQL** (used here): small dependency surface and full SQL control; schema/query changes are explicit.
-- **Sequelize**: a mature ORM with models, associations, and migration tooling; more abstraction and configuration.
-- **Drizzle**: a lightweight, TypeScript-first SQL toolkit with typed queries and schema definitions.
-
-All three can work with MySQL. Prisma is also a reasonable choice when its generated client and migration workflow are desired and the database permissions are configured accordingly.
+- Never commit `.env` files, database passwords, or signing secrets. Use [`server/.env.example`](server/.env.example) as a template.
+- The JWT secret must be private and at least 32 characters. The API validates its presence before startup.
+- Public-key retrieval is disabled by default and permitted only for loopback MySQL hosts when explicitly enabled.
+- The demo passwords and local-development configuration are not production-ready. Review authentication, deployment, backups, TLS, and credential management before exposing this application to a network.
